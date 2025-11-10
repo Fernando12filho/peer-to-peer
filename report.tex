@@ -1,0 +1,220 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{hyperref}
+\usepackage{float}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+
+\lstdefinestyle{mystyle}{
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+\title{Peer-to-Peer (P2P) Programming Lab Report}
+\author{Your Name}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+This lab introduces the fundamentals of peer-to-peer (P2P) networking through the implementation of a simple file-sharing application using Python. The system allows multiple peers to connect, share files, and download files from each other.
+
+\section{Task 1: P2P Programming Basics}
+
+\subsection{Help Command Implementation}
+The help command was implemented to provide clear usage instructions for all available commands. The implementation supports three ways to access help:
+\begin{itemize}
+    \item Empty command (pressing Enter)
+    \item The "help" command
+    \item The "?" command
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption=Help Command Implementation]
+if (not commands) or (commands[0] == "help") or (commands[0] == "?"):
+    print("\nhelp / ?: Show usage of all commands.")
+    print("scan: Discover active peers. For demonstration...")
+    print("lp: List connected peers.")
+    print("connect <peer_id>: Connect to a peer.")
+    print("disconnect <peer_id>: Disconnect from a peer.")
+    print("sf <filename>: Search for a file on all connected peers.")
+    print("request <filename> <peer_id>: Request a file from a peer.")
+    print("quit: Quit the program.\n")
+\end{lstlisting}
+
+\subsection{Major Components}
+The P2P program consists of four major components:
+
+\begin{enumerate}
+    \item \textbf{Server Component}
+    \begin{itemize}
+        \item Listens for incoming connections
+        \item Handles peer requests
+        \item Manages file sharing requests
+    \end{itemize}
+    
+    \item \textbf{Client Component}
+    \begin{itemize}
+        \item Initiates connections to other peers
+        \item Sends file search and download requests
+        \item Manages outgoing connections
+    \end{itemize}
+    
+    \item \textbf{Shared Directory}
+    \begin{itemize}
+        \item Each peer has its own directory
+        \item Stores shared files
+        \item Organized by peer port number
+    \end{itemize}
+    
+    \item \textbf{Console Interface}
+    \begin{itemize}
+        \item Provides command-line interface
+        \item Handles user input
+        \item Displays operation results
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Complete File Request Scenario}
+A complete file sharing scenario involves the following steps:
+\begin{enumerate}
+    \item Program Initialization: Start the peer with a unique port number
+    \item Peer Discovery: Use 'scan' to find active peers
+    \item Connection: Use 'connect' to establish connections
+    \item File Search: Use 'sf' to locate desired files
+    \item File Download: Use 'request' to obtain files
+    \item Disconnect: Close connections using 'disconnect'
+    \item Program Termination: Use 'quit' to exit safely
+\end{enumerate}
+
+\section{Task 2: Peer Discovery and Connection}
+
+\subsection{Scan Implementation}
+The scan functionality discovers active peers in the network:
+
+\begin{lstlisting}[language=Python, caption=Peer Scanner Implementation]
+def scan_peers(self, peer_port):
+    scan_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    scan_socket.settimeout(1) # avoid long waits
+    print(f'Scanning peer {peer_port}...')
+    try:
+        scan_socket.connect((self.host, peer_port))
+        print(f'Peer {peer_port} is active.')
+        scan_socket.close()
+        return (peer_port, True)
+    except (socket.timeout, socket.error):
+        print(f'Peer {peer_port} is inactive.')
+        return (peer_port, False)
+\end{lstlisting}
+
+\subsection{Connection Management}
+Connection management includes establishing and terminating peer connections:
+
+\begin{lstlisting}[language=Python, caption=Connection Management Implementation]
+# Connect to peer
+request_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+try:
+    request_socket.connect((self.host, peer_id))
+    self.request_sockets[peer_id] = request_socket
+except socket.error:
+    hint = f'Peer {peer_id} is inactive.'
+
+# Disconnect from peer
+self.request_sockets[peer_id].close()
+self.request_sockets.pop(peer_id)
+\end{lstlisting}
+
+\section{Task 3: File Search}
+
+\subsection{Search Implementation}
+File search functionality includes both client and server-side components:
+
+\begin{lstlisting}[language=Python, caption=File Search Implementation]
+def search_file(self, filename):
+    msg = f'SRCH {filename}'
+    for pid, psock in self.request_sockets.items():
+        psock.sendall(msg.encode())
+        data = psock.recv(1024)
+        response = data.decode().strip()
+        print(f"{response[4:-1]} on {pid}")
+\end{lstlisting}
+
+\section{Task 4: File Download}
+
+\subsection{File Transfer Implementation}
+The file transfer system consists of three main components:
+
+\begin{enumerate}
+    \item \textbf{File Request}
+    \begin{lstlisting}[language=Python, caption=File Request Implementation]
+def request_file(self, peer_id, filename):
+    msg = f'REQ {filename}'
+    self.request_sockets[peer_id].sendall(msg.encode())
+    \end{lstlisting}
+    
+    \item \textbf{File Sending}
+    \begin{lstlisting}[language=Python, caption=File Sending Implementation]
+# Send file with length prefix
+data = open(file_path, 'rb').read()
+msg = lhint.encode() + struct.pack('!I', len(data)) + data
+response_socket.sendall(msg)
+    \end{lstlisting}
+    
+    \item \textbf{File Receiving}
+    \begin{lstlisting}[language=Python, caption=File Receiving Implementation]
+# Receive and save file
+prefix = self.recvall(peer_id, 4)
+data_length = struct.unpack('!I', prefix)[0]
+data = self.recvall(peer_id, data_length)
+with open(file_path, 'wb') as f:
+    f.write(data)
+    \end{lstlisting}
+\end{enumerate}
+
+\section{Testing Results}
+[Insert your screenshots here with proper captions]
+
+\section{Conclusion}
+This lab successfully demonstrated the implementation of a basic P2P file-sharing system. The implementation includes:
+\begin{itemize}
+    \item Peer discovery and connection management
+    \item File search across connected peers
+    \item Reliable file transfer with length prefixing
+    \item Proper error handling and connection cleanup
+\end{itemize}
+
+The system provides a foundation for understanding more complex P2P concepts and could be extended with features like:
+\begin{itemize}
+    \item DHT-based peer discovery
+    \item Authentication and authorization
+    \item Peer reputation systems
+    \item Connection pooling and caching
+\end{itemize}
+
+\section{References}
+\begin{enumerate}
+    \item Socket Programming HOWTO - Python Documentation
+    \item Peer-to-Peer Systems and Applications (Book)
+    \item TCP/IP Network Programming
+\end{enumerate}
+
+\end{document}
